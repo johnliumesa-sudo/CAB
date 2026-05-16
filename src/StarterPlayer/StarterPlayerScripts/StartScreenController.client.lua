@@ -80,6 +80,7 @@ local function createButton(text, color, positionX)
     stroke.Transparency = 0.5
     stroke.Parent = btn
 
+    btn.Name = text:match("^%a+") .. "Btn"
     btn.Parent = Background
     
     -- Hover Animations
@@ -131,14 +132,10 @@ local function transitionOut()
     pcall(function() StarterGui:SetCore("ResetButtonCallback", true) end)
 end
 
-local TeamSelectEvent = ReplicatedStorage:WaitForChild("Events"):WaitForChild("TeamSelectEvent")
-
 PrisonBtn.MouseButton1Click:Connect(function()
-    TeamSelectEvent:FireServer("Prison")
     transitionOut()
 end)
 
 ParadiseBtn.MouseButton1Click:Connect(function()
-    TeamSelectEvent:FireServer("Paradise")
     transitionOut()
 end)

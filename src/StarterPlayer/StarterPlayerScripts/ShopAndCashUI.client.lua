@@ -94,10 +94,17 @@ local shopTitle = Instance.new("TextLabel")
 shopTitle.Size = UDim2.new(1, 0, 0, 50)
 shopTitle.BackgroundTransparency = 1
 shopTitle.Text = "🛒 TOOL SHOP"
-shopTitle.TextColor3 = Color3.fromRGB(0, 255, 200)
-shopTitle.Font = Enum.Font.GothamBold
+shopTitle.TextColor3 = Color3.new(1, 1, 1)
+shopTitle.Font = Enum.Font.GothamBlack
 shopTitle.TextScaled = true
 shopTitle.Parent = shopBG
+
+local titleGradient = Instance.new("UIGradient")
+titleGradient.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 255, 200)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 150, 255))
+})
+titleGradient.Parent = shopTitle
 
 -- Close button
 local closeBtn = Instance.new("TextButton")

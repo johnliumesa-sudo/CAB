@@ -16,7 +16,43 @@ local StealEvent = Events:FindFirstChild("StealEvent") or Instance.new("RemoteEv
 StealEvent.Name = "StealEvent"
 StealEvent.Parent = Events
 
-local ToolStorage = ReplicatedStorage:WaitForChild("ToolStorage", 10)
+local NotifyEvent = Events:FindFirstChild("NotifyEvent") or Instance.new("RemoteEvent")
+NotifyEvent.Name = "NotifyEvent"
+NotifyEvent.Parent = Events
+
+local BrainrotCollectedEvent = Events:FindFirstChild("BrainrotCollectedEvent") or Instance.new("RemoteEvent")
+BrainrotCollectedEvent.Name = "BrainrotCollectedEvent"
+BrainrotCollectedEvent.Parent = Events
+
+local ToolStorage = ReplicatedStorage:FindFirstChild("ToolStorage")
+if not ToolStorage then
+	ToolStorage = Instance.new("Folder")
+	ToolStorage.Name = "ToolStorage"
+	ToolStorage.Parent = ReplicatedStorage
+end
+
+local Config = require(ReplicatedStorage:WaitForChild("GameConfig", 10))
+if Config and Config.TOOLS then
+	for toolName, toolData in pairs(Config.TOOLS) do
+		if not ToolStorage:FindFirstChild(toolName) then
+			local t = Instance.new("Tool")
+			t.Name = toolName
+			t.RequiresHandle = true
+			t:SetAttribute("Price", toolData.price)
+			t:SetAttribute("Category", toolData.category)
+			t:SetAttribute("Tier", toolData.tier)
+			
+			local handle = Instance.new("Part")
+			handle.Name = "Handle"
+			handle.Size = Vector3.new(1, 4, 1)
+			handle.Color = Color3.new(math.random(), math.random(), math.random())
+			handle.Material = Enum.Material.Neon
+			handle.Parent = t
+			
+			t.Parent = ToolStorage
+		end
+	end
+end
 
 -- Track owned tools per player
 local playerOwnedTools = {}
@@ -148,6 +184,20 @@ StealEvent.OnServerEvent:Connect(function(attacker, targetPlayer)
 	
 	-- Knockback target
 	tRoot.AssemblyLinearVelocity = (tRoot.Position - aRoot.Position).Unit * 60 + Vector3.new(0, 40, 0)
+	
+	-- STOLEN! Tag
+	local tag = Instance.new("BillboardGui", tRoot)
+	tag.Size = UDim2.new(0, 150, 0, 50)
+	tag.StudsOffset = Vector3.new(0, 3, 0)
+	tag.AlwaysOnTop = true
+	local tl = Instance.new("TextLabel", tag)
+	tl.Size = UDim2.new(1,0,1,0)
+	tl.BackgroundTransparency = 1
+	tl.Text = "STOLEN!"
+	tl.TextColor3 = Color3.fromRGB(255, 100, 0)
+	tl.TextScaled = true
+	tl.Font = Enum.Font.GothamBold
+	game:GetService("Debris"):AddItem(tag, 2)
 	
 	local ev = ReplicatedStorage:FindFirstChild("Events")
 	if ev then

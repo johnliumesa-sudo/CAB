@@ -17,10 +17,26 @@ Config.TYPES = {
 }
 
 Config.TOOLS = {
-    {name = "Net",        range = 15, cooldown = 1},
-    {name = "Lasso",      range = 30, cooldown = 2},
-    {name = "FishingRod", range = 25, cooldown = 1.5},
-    {name = "Glove",      range = 10, cooldown = 0.8},
+    {name = "Starter Net",       range = 10, cooldown = 1.5, price = 0, tier = 1, category = "Net"},
+    {name = "Basic Lasso",       range = 12, cooldown = 1.4, price = 50, tier = 1, category = "Lasso"},
+    {name = "Rusty FishingRod",  range = 15, cooldown = 1.3, price = 150, tier = 1, category = "FishingRod"},
+    {name = "Leather Glove",     range = 8,  cooldown = 1.0, price = 300, tier = 2, category = "Glove"},
+    {name = "Sturdy Net",        range = 14, cooldown = 1.2, price = 600, tier = 2, category = "Net"},
+    {name = "Cowboy Lasso",      range = 16, cooldown = 1.1, price = 1000, tier = 2, category = "Lasso"},
+    {name = "Fiberglass Rod",    range = 18, cooldown = 1.0, price = 1500, tier = 2, category = "FishingRod"},
+    {name = "Boxing Glove",      range = 10, cooldown = 0.8, price = 2500, tier = 3, category = "Glove"},
+    {name = "Pro Net",           range = 16, cooldown = 0.9, price = 4000, tier = 3, category = "Net"},
+    {name = "Ranger Lasso",      range = 20, cooldown = 0.9, price = 6000, tier = 3, category = "Lasso"},
+    {name = "Carbon Rod",        range = 24, cooldown = 0.8, price = 9000, tier = 3, category = "FishingRod"},
+    {name = "Iron Gauntlet",     range = 12, cooldown = 0.6, price = 12000, tier = 4, category = "Glove"},
+    {name = "Titanium Net",      range = 20, cooldown = 0.7, price = 16000, tier = 4, category = "Net"},
+    {name = "Neon Lasso",        range = 25, cooldown = 0.7, price = 22000, tier = 4, category = "Lasso"},
+    {name = "Plasma Rod",        range = 30, cooldown = 0.6, price = 30000, tier = 4, category = "FishingRod"},
+    {name = "Power Glove",       range = 15, cooldown = 0.4, price = 40000, tier = 5, category = "Glove"},
+    {name = "Quantum Net",       range = 25, cooldown = 0.4, price = 55000, tier = 5, category = "Net"},
+    {name = "Dragon Lasso",      range = 32, cooldown = 0.4, price = 75000, tier = 5, category = "Lasso"},
+    {name = "Celestial Rod",     range = 40, cooldown = 0.3, price = 100000, tier = 5, category = "FishingRod"},
+    {name = "Infinity Gauntlet", range = 50, cooldown = 0.1, price = 250000, tier = 6, category = "Glove"},
 }
 
 return Config

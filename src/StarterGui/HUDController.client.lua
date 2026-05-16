@@ -64,95 +64,29 @@ RevenueLabel.TextScaled = true
 RevenueLabel.TextXAlignment = Enum.TextXAlignment.Left
 RevenueLabel.Parent = ScorePanel
 
--- ============================================
--- TOOL SELECTOR (Bottom-center)
--- ============================================
-local ToolBar = Instance.new("Frame")
-ToolBar.Size = UDim2.new(0.4, 0, 0.1, 0)
-ToolBar.Position = UDim2.new(0.3, 0, 0.88, 0)
-ToolBar.BackgroundColor3 = Color3.fromRGB(15, 15, 25)
-ToolBar.BackgroundTransparency = 0.15
-ToolBar.Parent = ScreenGui
-Instance.new("UICorner", ToolBar).CornerRadius = UDim.new(0, 12)
-Instance.new("UIStroke", ToolBar).Thickness = 1
+-- LOCKDOWN BUTTON (Bottom-right of screen)
+local LockBtn = Instance.new("TextButton")
+LockBtn.Size = UDim2.new(0, 160, 0, 50)
+LockBtn.Position = UDim2.new(1, -170, 1, -110)
+LockBtn.BackgroundColor3 = Color3.fromRGB(180, 20, 20)
+LockBtn.Text = "🔒 LOCKDOWN"
+LockBtn.TextColor3 = Color3.new(1, 1, 1)
+LockBtn.Font = Enum.Font.GothamBlack
+LockBtn.TextScaled = true
+LockBtn.Parent = ScreenGui
+Instance.new("UICorner", LockBtn).CornerRadius = UDim.new(0, 12)
+local lockStroke = Instance.new("UIStroke", LockBtn)
+lockStroke.Thickness = 2
+lockStroke.Color = Color3.new(1, 1, 1)
 
-local ToolListLayout = Instance.new("UIListLayout")
-ToolListLayout.FillDirection = Enum.FillDirection.Horizontal
-ToolListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-ToolListLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-ToolListLayout.Padding = UDim.new(0, 10)
-ToolListLayout.Parent = ToolBar
-
-local tools = {
-	{name = "Net", icon = "🥅", key = "1"},
-	{name = "Lasso", icon = "🪢", key = "2"},
-	{name = "FishingRod", icon = "🎣", key = "3"},
-}
-
-local selectedTool = "Net"
-local toolButtons = {}
-
-for _, tool in ipairs(tools) do
-	local btn = Instance.new("TextButton")
-	btn.Name = tool.name
-	btn.Size = UDim2.new(0.28, 0, 0.8, 0)
-	btn.BackgroundColor3 = Color3.fromRGB(40, 40, 60)
-	btn.Text = tool.icon .. " " .. tool.name .. " [" .. tool.key .. "]"
-	btn.TextColor3 = Color3.new(1, 1, 1)
-	btn.Font = Enum.Font.GothamBold
-	btn.TextScaled = true
-	btn.AutoButtonColor = false
-	btn.Parent = ToolBar
-	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 8)
-	local btnStroke = Instance.new("UIStroke")
-	btnStroke.Color = Color3.fromRGB(100, 100, 100)
-	btnStroke.Thickness = 2
-	btnStroke.Parent = btn
-	
-	toolButtons[tool.name] = {button = btn, stroke = btnStroke}
-	
-	btn.MouseButton1Click:Connect(function()
-		selectedTool = tool.name
-		local events = ReplicatedStorage:FindFirstChild("Events")
-		if events then
-			local equipEvent = events:FindFirstChild("ToolEquipEvent")
-			if equipEvent then
-				equipEvent:FireServer(tool.name)
-			end
-		end
-	end)
-	
-	-- Hover effects
-	btn.MouseEnter:Connect(function()
-		TweenService:Create(btn, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(60, 60, 90)}):Play()
-	end)
-	btn.MouseLeave:Connect(function()
-		if selectedTool ~= tool.name then
-			TweenService:Create(btn, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(40, 40, 60)}):Play()
-		end
-	end)
-end
-
--- Keyboard shortcuts
-game:GetService("UserInputService").InputBegan:Connect(function(input, processed)
-	if processed then return end
-	if input.KeyCode == Enum.KeyCode.One then
-		selectedTool = "Net"
-	elseif input.KeyCode == Enum.KeyCode.Two then
-		selectedTool = "Lasso"
-	elseif input.KeyCode == Enum.KeyCode.Three then
-		selectedTool = "FishingRod"
-	else
-		return
-	end
-	local events = ReplicatedStorage:FindFirstChild("Events")
-	if events then
-		local equipEvent = events:FindFirstChild("ToolEquipEvent")
-		if equipEvent then
-			equipEvent:FireServer(selectedTool)
-		end
+LockBtn.MouseButton1Click:Connect(function()
+	local event = ReplicatedStorage.Events:FindFirstChild("ToggleLockdownEvent")
+	if event then
+		event:FireServer()
 	end
 end)
+
+-- Tool Selector removed, using default Roblox Backpack for the 20 dynamic tools.
 
 -- ============================================
 -- NOTIFICATION SYSTEM (Right side)
@@ -186,6 +120,30 @@ local function showNotification(text, color)
 	notif.Parent = NotifContainer
 	Instance.new("UICorner", notif).CornerRadius = UDim.new(0, 6)
 	
+	-- Large Popup for escapes
+	if text:lower():find("escaped") or text:lower():find("stolen") then
+		local popup = Instance.new("TextLabel")
+		popup.Size = UDim2.new(0, 400, 0, 100)
+		popup.Position = UDim2.new(0.5, -200, 0.4, -50)
+		popup.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+		popup.TextColor3 = Color3.new(1, 1, 1)
+		popup.Font = Enum.Font.GothamBlack
+		popup.TextScaled = true
+		popup.Text = text
+		popup.Parent = ScreenGui
+		Instance.new("UICorner", popup).CornerRadius = UDim.new(0, 20)
+		local stroke = Instance.new("UIStroke", popup)
+		stroke.Thickness = 4
+		stroke.Color = Color3.new(1,1,1)
+		
+		TweenService:Create(popup, TweenInfo.new(0.5, Enum.EasingStyle.Back), {Size = UDim2.new(0, 450, 0, 120), Position = UDim2.new(0.5, -225, 0.4, -60)}):Play()
+		task.delay(3, function()
+			TweenService:Create(popup, TweenInfo.new(0.5), {TextTransparency = 1, BackgroundTransparency = 1}):Play()
+			task.wait(0.5)
+			popup:Destroy()
+		end)
+	end
+	
 	-- Slide in
 	notif.Position = UDim2.new(1, 0, 0, 0)
 	TweenService:Create(notif, TweenInfo.new(0.3, Enum.EasingStyle.Back), {Position = UDim2.new(0, 0, 0, 0)}):Play()
@@ -213,18 +171,7 @@ end)
 Events:WaitForChild("NotifyEvent").OnClientEvent:Connect(function(msg)
 	showNotification(msg, Color3.fromRGB(255, 100, 100))
 end)
-
-Events:WaitForChild("JailbreakEvent").OnClientEvent:Connect(function()
-	-- Flash screen red
-	local flash = Instance.new("Frame")
-	flash.Size = UDim2.new(1, 0, 1, 0)
-	flash.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
-	flash.BackgroundTransparency = 0.7
-	flash.ZIndex = 100
-	flash.Parent = ScreenGui
-	TweenService:Create(flash, TweenInfo.new(2), {BackgroundTransparency = 1}):Play()
-	task.delay(2, function() flash:Destroy() end)
-end)
+-- Jailbreak logic removed
 
 -- ============================================
 -- UPDATE LOOP
@@ -257,23 +204,6 @@ task.spawn(function()
 			end
 		end
 		
-		-- Tool highlight
-		for name, data in pairs(toolButtons) do
-			if selectedTool == name then
-				data.stroke.Color = Color3.fromRGB(255, 200, 50)
-				data.stroke.Thickness = 3
-				data.button.BackgroundColor3 = Color3.fromRGB(60, 50, 20)
-			else
-				data.stroke.Color = Color3.fromRGB(80, 80, 80)
-				data.stroke.Thickness = 1
-				data.button.BackgroundColor3 = Color3.fromRGB(40, 40, 60)
-			end
-		end
-		
-		-- Team color on score panel
-		if player.Team then
-			scoreStroke.Color = player.Team.TeamColor.Color
-			scoreStroke.Transparency = 0.2
-		end
+		-- Team logic removed
 	end
 end)
