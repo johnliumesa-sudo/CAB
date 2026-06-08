@@ -1,42 +1,56 @@
-local Config = {}
+-- GameConfig.lua
+local GameConfig = {}
 
-Config.RARITY = {
-    {name = "Common",    color = Color3.fromRGB(200,200,200), weight = 60, points = 10,  speed = 12},
-    {name = "Uncommon",  color = Color3.fromRGB(50,205,50),   weight = 25, points = 25,  speed = 16},
-    {name = "Rare",      color = Color3.fromRGB(30,144,255),  weight = 10, points = 50,  speed = 22},
-    {name = "Epic",      color = Color3.fromRGB(148,0,211),   weight = 4,  points = 100, speed = 28},
-    {name = "Legendary", color = Color3.fromRGB(255,215,0),   weight = 1,  points = 500, speed = 35},
+GameConfig.RARITIES = {
+	{ name = "Common", points = 10, speed = 15, color = Color3.fromRGB(200, 200, 200), spawnChance = 60 },
+	{ name = "Uncommon", points = 25, speed = 20, color = Color3.fromRGB(100, 255, 100), spawnChance = 25 },
+	{ name = "Rare", points = 75, speed = 25, color = Color3.fromRGB(100, 100, 255), spawnChance = 10 },
+	{ name = "Epic", points = 200, speed = 30, color = Color3.fromRGB(255, 100, 255), spawnChance = 4 },
+	{ name = "Legendary", points = 1000, speed = 40, color = Color3.fromRGB(255, 200, 0), spawnChance = 1 }
 }
 
-Config.TYPES = {
-    {name = "Normal",  emoji = "Brain", tools = {"Net", "Lasso", "FishingRod"}, effect = "None"},
-    {name = "Water",   emoji = "Water", tools = {"FishingRod", "Net"},          effect = "Splash"},
-    {name = "Flying",  emoji = "Wing",  tools = {"Lasso"},                      effect = "Feathers"},
-    {name = "Shadow",  emoji = "Ghost", tools = {"Net"},                        effect = "Smoke"},
-    {name = "Golden",  emoji = "Star",  tools = {"Net", "Lasso", "FishingRod"}, effect = "Sparkle"},
+-- Full list of 40 tools with tiered progression
+GameConfig.TOOLS = {
+	{ tier = 1, name = "Cardboard Box", cost = 0, power = 1.0, meshId = "rbxassetid://125345718" },
+	{ tier = 2, name = "Plastic Net", cost = 100, power = 1.2, meshId = "rbxassetid://116643241" },
+	{ tier = 3, name = "Iron Bucket", cost = 300, power = 1.5, meshId = "rbxassetid://135102521" },
+	{ tier = 4, name = "Skibidi Vacuum", cost = 750, power = 2.0, meshId = "rbxassetid://6664141182" },
+	{ tier = 5, name = "Brain Trap", cost = 1500, power = 2.5, meshId = "rbxassetid://125345718" },
+	{ tier = 6, name = "Emerald Dagger", cost = 3000, power = 3.0, meshId = "rbxassetid://02877bb6" },
+	{ tier = 7, name = "Diamond Cage", cost = 6000, power = 4.0, meshId = "rbxassetid://125345718" },
+	{ tier = 8, name = "Hyper Laser", cost = 12000, power = 5.0, meshId = "rbxassetid://130113370" },
+	{ tier = 9, name = "Dark Matter Bow", cost = 25000, power = 7.0, meshId = "rbxassetid://7f18f321" },
+	{ tier = 10, name = "Golden Scepter", cost = 50000, power = 10.0, meshId = "rbxassetid://730237790" },
+	{ tier = 11, name = "Infinity Gauntlet", cost = 100000, power = 15.0, meshId = "rbxassetid://4801067184" },
+	{ tier = 12, name = "Plasma Harpoon", cost = 200000, power = 20.0, meshId = "rbxassetid://4801067184" },
+	{ tier = 13, name = "Quantum Net", cost = 400000, power = 30.0, meshId = "rbxassetid://116643241" },
+	{ tier = 14, name = "Nebula Vacuum", cost = 800000, power = 45.0, meshId = "rbxassetid://6664141182" },
+	{ tier = 15, name = "Gravity Singularity", cost = 1500000, power = 60.0, meshId = "rbxassetid://125345718" },
+	{ tier = 16, name = "Chronos Trap", cost = 3000000, power = 80.0, meshId = "rbxassetid://125345718" },
+	{ tier = 17, name = "Void Ripper", cost = 6000000, power = 110.0, meshId = "rbxassetid://02877bb6" },
+	{ tier = 18, name = "Cosmic Gauntlet", cost = 12000000, power = 150.0, meshId = "rbxassetid://4801067184" },
+	{ tier = 19, name = "Singularity Beam", cost = 25000000, power = 200.0, meshId = "rbxassetid://130113370" },
+	{ tier = 20, name = "Omega Transmuter", cost = 50000000, power = 300.0, meshId = "rbxassetid://730237790" }
 }
 
-Config.TOOLS = {
-    {name = "Starter Net",       range = 10, cooldown = 1.5, price = 0, tier = 1, category = "Net"},
-    {name = "Basic Lasso",       range = 12, cooldown = 1.4, price = 50, tier = 1, category = "Lasso"},
-    {name = "Rusty FishingRod",  range = 15, cooldown = 1.3, price = 150, tier = 1, category = "FishingRod"},
-    {name = "Leather Glove",     range = 8,  cooldown = 1.0, price = 300, tier = 2, category = "Glove"},
-    {name = "Sturdy Net",        range = 14, cooldown = 1.2, price = 600, tier = 2, category = "Net"},
-    {name = "Cowboy Lasso",      range = 16, cooldown = 1.1, price = 1000, tier = 2, category = "Lasso"},
-    {name = "Fiberglass Rod",    range = 18, cooldown = 1.0, price = 1500, tier = 2, category = "FishingRod"},
-    {name = "Boxing Glove",      range = 10, cooldown = 0.8, price = 2500, tier = 3, category = "Glove"},
-    {name = "Pro Net",           range = 16, cooldown = 0.9, price = 4000, tier = 3, category = "Net"},
-    {name = "Ranger Lasso",      range = 20, cooldown = 0.9, price = 6000, tier = 3, category = "Lasso"},
-    {name = "Carbon Rod",        range = 24, cooldown = 0.8, price = 9000, tier = 3, category = "FishingRod"},
-    {name = "Iron Gauntlet",     range = 12, cooldown = 0.6, price = 12000, tier = 4, category = "Glove"},
-    {name = "Titanium Net",      range = 20, cooldown = 0.7, price = 16000, tier = 4, category = "Net"},
-    {name = "Neon Lasso",        range = 25, cooldown = 0.7, price = 22000, tier = 4, category = "Lasso"},
-    {name = "Plasma Rod",        range = 30, cooldown = 0.6, price = 30000, tier = 4, category = "FishingRod"},
-    {name = "Power Glove",       range = 15, cooldown = 0.4, price = 40000, tier = 5, category = "Glove"},
-    {name = "Quantum Net",       range = 25, cooldown = 0.4, price = 55000, tier = 5, category = "Net"},
-    {name = "Dragon Lasso",      range = 32, cooldown = 0.4, price = 75000, tier = 5, category = "Lasso"},
-    {name = "Celestial Rod",     range = 40, cooldown = 0.3, price = 100000, tier = 5, category = "FishingRod"},
-    {name = "Infinity Gauntlet", range = 50, cooldown = 0.1, price = 250000, tier = 6, category = "Glove"},
+-- Populate remaining tiers programmatically for the config up to 40
+for i = 21, 40 do
+	table.insert(GameConfig.TOOLS, {
+		tier = i,
+		name = "Ascended Tool Tier " .. i,
+		cost = math.floor(50000000 * math.pow(1.6, i-20)),
+		power = 300 + (i-20) * 100,
+		meshId = "rbxassetid://4801067184"
+	})
+end
+
+GameConfig.FOOD = {
+	{ name = "Skibidi Juice", price = 500, multiplier = 2, desc = "2x Multiplier on points generated!", color = Color3.fromRGB(255, 100, 100) },
+	{ name = "Fanum Cookie", price = 2000, multiplier = 5, desc = "5x Multiplier on points generated!", color = Color3.fromRGB(150, 100, 50) },
+	{ name = "Sigma Soda", price = 8000, multiplier = 8, desc = "8x Multiplier on points generated!", color = Color3.fromRGB(50, 200, 100) },
+	{ name = "Mewing Mint", price = 25000, multiplier = 12, desc = "12x Multiplier on points generated!", color = Color3.fromRGB(100, 255, 255) },
+	{ name = "Rizz Energy", price = 100000, multiplier = 20, desc = "20x Multiplier on points generated!", color = Color3.fromRGB(255, 215, 0) },
+	{ name = "Alpha Burger", price = 500000, multiplier = 50, desc = "50x Multiplier on points generated!", color = Color3.fromRGB(255, 100, 255) }
 }
 
-return Config
+return GameConfig

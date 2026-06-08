@@ -64,28 +64,6 @@ RevenueLabel.TextScaled = true
 RevenueLabel.TextXAlignment = Enum.TextXAlignment.Left
 RevenueLabel.Parent = ScorePanel
 
--- LOCKDOWN BUTTON (Bottom-right of screen)
-local LockBtn = Instance.new("TextButton")
-LockBtn.Size = UDim2.new(0, 160, 0, 50)
-LockBtn.Position = UDim2.new(1, -170, 1, -110)
-LockBtn.BackgroundColor3 = Color3.fromRGB(180, 20, 20)
-LockBtn.Text = "🔒 LOCKDOWN"
-LockBtn.TextColor3 = Color3.new(1, 1, 1)
-LockBtn.Font = Enum.Font.GothamBlack
-LockBtn.TextScaled = true
-LockBtn.Parent = ScreenGui
-Instance.new("UICorner", LockBtn).CornerRadius = UDim.new(0, 12)
-local lockStroke = Instance.new("UIStroke", LockBtn)
-lockStroke.Thickness = 2
-lockStroke.Color = Color3.new(1, 1, 1)
-
-LockBtn.MouseButton1Click:Connect(function()
-	local event = ReplicatedStorage.Events:FindFirstChild("ToggleLockdownEvent")
-	if event then
-		event:FireServer()
-	end
-end)
-
 -- Tool Selector removed, using default Roblox Backpack for the 20 dynamic tools.
 
 -- ============================================

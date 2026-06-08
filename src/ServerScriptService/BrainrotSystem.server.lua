@@ -8,7 +8,7 @@ local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MAX_BRAINROTS = 40
-local CATCH_ZONE_RADIUS = 220
+local CATCH_ZONE_RADIUS = 150
 
 local BrainrotsFolder = Workspace:FindFirstChild("ActiveBrainrots")
 if not BrainrotsFolder then
@@ -968,25 +968,32 @@ end
 -- ============================================
 -- RARITY ROLLER
 -- ============================================
+local BRAINROT_TYPES = {
+	{ name = "Splash", emoji = "💦", effect = "Splash", tools = {"Net", "Vacuum", "Trap", "Gauntlet"} },
+	{ name = "Feathers", emoji = "🪶", effect = "Feathers", tools = {"Vacuum", "Trap", "Gauntlet"} },
+	{ name = "Smoke", emoji = "💨", effect = "Smoke", tools = {"Trap", "Gauntlet"} },
+	{ name = "Sparkle", emoji = "✨", effect = "Sparkle", tools = {"Gauntlet"} }
+}
+
 local totalWeight = 0
-for _, r in ipairs(Config.RARITY) do
-	totalWeight = totalWeight + r.weight
+for _, r in ipairs(Config.RARITIES) do
+	totalWeight = totalWeight + (r.spawnChance or 10)
 end
 
 local function rollRarity()
 	local roll = math.random() * totalWeight
 	local cumulative = 0
-	for _, r in ipairs(Config.RARITY) do
-		cumulative = cumulative + r.weight
+	for _, r in ipairs(Config.RARITIES) do
+		cumulative = cumulative + (r.spawnChance or 10)
 		if roll <= cumulative then
 			return r
 		end
 	end
-	return Config.RARITY[1]
+	return Config.RARITIES[1]
 end
 
 local function rollType()
-	return Config.TYPES[math.random(1, #Config.TYPES)]
+	return BRAINROT_TYPES[math.random(1, #BRAINROT_TYPES)]
 end
 
 -- ============================================
@@ -1102,60 +1109,80 @@ end
 -- WALKING / RUNNING AI
 -- ============================================
 local function applyMovementAI(part, rarity, brainrotType)
-	local bv = Instance.new("BodyVelocity", part)
-	bv.Velocity = Vector3.zero; bv.MaxForce = Vector3.new(1e5, 1e5, 1e5)
+	-- Remove old clunky body objects
+	for _, c in ipairs(part:GetChildren()) do
+		if c:IsA("BodyVelocity") or c:IsA("BodyGyro") or c:IsA("BodyForce") then c:Destroy() end
+	end
 
-	local bav = Instance.new("BodyAngularVelocity", part)
-	bav.AngularVelocity = Vector3.new(0, math.random(-3, 3), 0); bav.MaxTorque = Vector3.new(5e4, 5e4, 5e4)
+	-- Attachment for Aligns
+	local att = Instance.new("Attachment", part)
+	
+	-- AlignPosition for smooth target tracking
+	local ap = Instance.new("AlignPosition", part)
+	ap.Attachment0 = att
+	ap.Mode = Enum.PositionAlignmentMode.OneAttachment
+	ap.MaxForce = 1e6
+	ap.Responsiveness = 5
+	ap.Position = part.Position
 
-	local gravOff = brainrotType.name == "Flying" and 1.1 or (brainrotType.name == "Water" and 0.95 or 0.9)
-	local bf = Instance.new("BodyForce", part)
-	bf.Force = Vector3.new(0, part:GetMass() * workspace.Gravity * gravOff, 0)
+	-- AlignOrientation for smooth rotation
+	local ao = Instance.new("AlignOrientation", part)
+	ao.Attachment0 = att
+	ao.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	ao.MaxTorque = 1e6
+	ao.Responsiveness = 10
+	ao.CFrame = part.CFrame
 
-	local speed = rarity.speed
+	local speed = rarity.speed * 0.7 -- Slower as requested
+	local MAX_RADIUS = CATCH_ZONE_RADIUS * 0.9
 
 	task.spawn(function()
-		local wanderTarget, stateTimer = part.Position, 0
+		local wanderTarget = part.Position
+		local stateTimer = 0
+		
 		while part and part.Parent do
+			local partPos = part.Position
+			local distFromCenter = partPos.Magnitude
+			
+			-- Force stay in range
+			if distFromCenter > MAX_RADIUS then
+				wanderTarget = Vector3.new(0, partPos.Y, 0) -- Go back to center
+			end
+
 			local closest, closestDist = nil, math.huge
 			for _, plr in ipairs(Players:GetPlayers()) do
 				local c = plr.Character
 				local r = c and c:FindFirstChild("HumanoidRootPart")
 				local h = c and c:FindFirstChildOfClass("Humanoid")
 				if r and h and h.Health > 0 then
-					local d = (part.Position - r.Position).Magnitude
+					local d = (partPos - r.Position).Magnitude
 					if d < closestDist then closestDist = d; closest = r end
 				end
 			end
 
-			if closest and closestDist <= 40 then
-				local flee = (part.Position - closest.Position).Unit
-				bv.Velocity = flee * speed * 1.5 + Vector3.new(math.random(-5,5), 0, math.random(-5,5))
-				if brainrotType.name == "Flying" then bv.Velocity = bv.Velocity + Vector3.new(0, math.random(5,15), 0) end
-				bav.AngularVelocity = Vector3.new(0, math.random(-10,10), 0)
-			elseif closest and closestDist <= 100 then
-				stateTimer = stateTimer + 1
-				if stateTimer > 5 then wanderTarget = part.Position + Vector3.new(math.random(-50,50), 0, math.random(-50,50)); stateTimer = 0 end
-				local dir = wanderTarget - part.Position
-				bv.Velocity = dir.Magnitude > 2 and dir.Unit * speed * 0.6 or Vector3.zero
-			else
-				stateTimer = stateTimer + 1
-				if stateTimer > 10 then
-					local a = math.random() * math.pi * 2
-					wanderTarget = Vector3.new(math.cos(a) * math.random(20, CATCH_ZONE_RADIUS), part.Position.Y, math.sin(a) * math.random(20, CATCH_ZONE_RADIUS))
-					stateTimer = 0
+			if closest and closestDist <= 30 then
+				-- Flee state
+				local fleeDir = (partPos - closest.Position).Unit
+				local targetPos = partPos + fleeDir * speed * 2
+				-- Clamp target inside radius
+				if targetPos.Magnitude > MAX_RADIUS then
+					targetPos = targetPos.Unit * MAX_RADIUS
 				end
-				local dir = wanderTarget - part.Position
-				if dir.Magnitude > 3 then bv.Velocity = dir.Unit * speed * 0.4
-				else bv.Velocity = Vector3.zero; bav.AngularVelocity = Vector3.new(0, math.random(-2,2), 0) end
+				ap.Position = targetPos
+				ao.CFrame = CFrame.lookAt(partPos, targetPos)
+			elseif stateTimer > 5 or (partPos - wanderTarget).Magnitude < 5 then
+				-- Wander state
+				local a = math.random() * math.pi * 2
+				local d = math.random(20, MAX_RADIUS)
+				wanderTarget = Vector3.new(math.cos(a) * d, partPos.Y, math.sin(a) * d)
+				stateTimer = 0
 			end
 
-			if part.Position.Magnitude > CATCH_ZONE_RADIUS + 50 then bv.Velocity = -part.Position.Unit * speed end
-			if brainrotType.name == "Flying" then
-				if part.Position.Y > 50 then bv.Velocity = bv.Velocity - Vector3.new(0,10,0)
-				elseif part.Position.Y < 5 then bv.Velocity = bv.Velocity + Vector3.new(0,10,0) end
-			end
-			task.wait(0.3)
+			ap.Position = wanderTarget
+			ao.CFrame = CFrame.lookAt(partPos, wanderTarget)
+			
+			stateTimer = stateTimer + 0.5
+			task.wait(0.5)
 		end
 	end)
 end
@@ -1237,6 +1264,21 @@ local function spawnBrainrot(isEscaped)
 
 	createBillboard(rot, brainrotType, rarity)
 	
+	-- Floating/Rotating animation
+	task.spawn(function()
+		local startPos = rot.Position
+		local offset = math.random() * math.pi * 2
+		while rot and rot.Parent do
+			local y = math.sin(tick() * 2 + offset) * 0.5
+			if not rot.Anchored then
+				-- If physics is on, we might not want to override position, 
+				-- but for brainrots they are usually floating anyway.
+				rot.CFrame = rot.CFrame * CFrame.Angles(0, 0.05, 0)
+			end
+			task.wait()
+		end
+	end)
+	
 	if isEscaped then
 		local tag = Instance.new("BillboardGui", rot)
 		tag.Size = UDim2.new(0, 150, 0, 50)
@@ -1312,6 +1354,8 @@ local function spawnBrainrot(isEscaped)
 		debounce = true
 
 		local multiplier = (player:FindFirstChild("RiskMultiplier") and player.RiskMultiplier.Value) or 1
+		local foodMult = player:GetAttribute("PointMultiplier") or 1
+		multiplier = multiplier * foodMult
 
 		-- SFX
 		local sfx = Workspace:FindFirstChild("SFX_Catch")
@@ -1356,24 +1400,82 @@ local function spawnBrainrot(isEscaped)
 								displayRot.Position = slot.Position + Vector3.new(0, 3, 0)
 								displayRot.Parent = slot
 								
-								-- Escape Event Logic
+								-- Escape & Steal Logic
 								task.spawn(function()
-									task.wait(math.random(120, 300)) -- 2 to 5 minutes
-									if displayRot and displayRot.Parent then
-										local ls = player:FindFirstChild("leaderstats")
-										if ls then
-											local b = ls:FindFirstChild("Brainrots")
-											if b then
-												local loss = math.floor(rarity.points * multiplier)
-												b.Value = math.max(0, b.Value - loss)
+									local escapeTime = math.random(60, 180) -- 1 to 3 minutes
+									if player:FindFirstChild("RiskMultiplier") and player.RiskMultiplier.Value >= 2.0 then
+										escapeTime = escapeTime * 0.5 -- 2x faster escapes in Prison Mode!
+									end
+									local startTime = tick()
+									
+									-- Steal Listener
+									local stealConn
+									stealConn = displayRot.Touched:Connect(function(hit)
+										local stealer = Players:GetPlayerFromCharacter(hit.Parent)
+										if stealer and stealer ~= player then
+											-- Check base lockdown!
+											if base:FindFirstChild("IsLocked") and base.IsLocked.Value then
 												local ev = ReplicatedStorage:FindFirstChild("Events")
 												if ev and ev:FindFirstChild("NotifyEvent") then
-													ev.NotifyEvent:FireClient(player, "🚨 A " .. rarity.name .. " " .. brainrotType.name .. " escaped your base! Lost " .. loss .. "!")
+													ev.NotifyEvent:FireClient(stealer, "🛑 Base is locked! Cannot steal!")
 												end
+												return
+											end
+											
+											-- Stolen!
+											stealConn:Disconnect()
+											displayRot:Destroy()
+											occ:Destroy()
+											
+											local sfx = Workspace:FindFirstChild("SFX_Steal")
+											if sfx then
+												local c = sfx:Clone(); c.Parent = hit.Parent; c:Play(); Debris:AddItem(c, 2)
+											end
+											
+											local sls = stealer:FindFirstChild("leaderstats")
+											if sls and sls:FindFirstChild("Brainrots") then
+												local stealAmt = math.floor(rarity.points * 0.5)
+												sls.Brainrots.Value += stealAmt
+												ReplicatedStorage.Events.NotifyEvent:FireClient(stealer, "💰 STOLEN! You got " .. stealAmt .. " points!")
+												ReplicatedStorage.Events.NotifyEvent:FireClient(player, "🚨 BRAINROT STOLEN! Someone took your " .. brainrotType.name .. "!")
+												-- Show "STOLEN" tag
+												local tagPart = Instance.new("Part", Workspace)
+												tagPart.Size = Vector3.new(1,1,1); tagPart.Position = slot.Position + Vector3.new(0, 5, 0)
+												tagPart.Transparency = 1; tagPart.Anchored = true; tagPart.CanCollide = false
+												
+												local tag = Instance.new("BillboardGui", tagPart)
+												tag.Size = UDim2.new(0, 150, 0, 50); tag.AlwaysOnTop = true
+												local tl = Instance.new("TextLabel", tag)
+												tl.Size = UDim2.new(1,0,1,0); tl.Text = "STOLEN!"; tl.TextColor3 = Color3.new(1,0,0); tl.TextScaled = true; tl.BackgroundTransparency = 1
+												Debris:AddItem(tagPart, 3)
 											end
 										end
+									end)
+
+									while tick() - startTime < escapeTime do
+										task.wait(1)
+										if not displayRot or not displayRot.Parent then break end
+									end
+
+									if displayRot and displayRot.Parent then
+										-- Escaped!
+										stealConn:Disconnect()
 										displayRot:Destroy()
 										occ:Destroy()
+										
+										ReplicatedStorage.Events.NotifyEvent:FireClient(player, "💨 " .. brainrotType.name .. " escaped from your base!")
+										
+										-- Show "ESCAPED" tag
+										local tagPart = Instance.new("Part", Workspace)
+										tagPart.Size = Vector3.new(1,1,1); tagPart.Position = slot.Position + Vector3.new(0, 5, 0)
+										tagPart.Transparency = 1; tagPart.Anchored = true; tagPart.CanCollide = false
+										
+										local tag = Instance.new("BillboardGui", tagPart)
+										tag.Size = UDim2.new(0, 150, 0, 50); tag.AlwaysOnTop = true
+										local tl = Instance.new("TextLabel", tag)
+										tl.Size = UDim2.new(1,0,1,0); tl.Text = "ESCAPED!"; tl.TextColor3 = Color3.fromRGB(255, 165, 0); tl.TextScaled = true; tl.BackgroundTransparency = 1
+										Debris:AddItem(tagPart, 3)
+										
 										-- Spawn it back into the wild
 										spawnBrainrot(true)
 									end
@@ -1387,8 +1489,19 @@ local function spawnBrainrot(isEscaped)
 			end
 		end
 
-		-- Notify
+		-- Success!
 		local ev = ReplicatedStorage:FindFirstChild("Events")
+		if ev and ev:FindFirstChild("NotifyEvent") then
+			ev.NotifyEvent:FireClient(player, "✅ Caught " .. rarity.name .. " " .. brainrotType.name .. "!")
+			if rarity.name == "Legendary" then
+				-- Global announcement
+				for _, p in ipairs(Players:GetPlayers()) do
+					ev.NotifyEvent:FireClient(p, "🌟 " .. player.Name .. " caught a LEGENDARY " .. brainrotType.name .. "! 🌟", Color3.fromRGB(255, 215, 0))
+				end
+			end
+		end
+
+		-- Notify
 		if ev and ev:FindFirstChild("BrainrotCollectedEvent") then
 			ev.BrainrotCollectedEvent:FireClient(player, brainrotType.emoji .. " " .. rarity.name .. " " .. brainrotType.name .. " caught! +" .. math.floor(rarity.points * multiplier))
 		end

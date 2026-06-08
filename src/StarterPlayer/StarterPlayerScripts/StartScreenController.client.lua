@@ -11,13 +11,24 @@ local playerGui = player:WaitForChild("PlayerGui")
 
 -- Disable default reset and chat while in lobby
 pcall(function() StarterGui:SetCore("ResetButtonCallback", false) end)
+task.wait(0.5)
 
 -- 1. Create the UI dynamically
 local ScreenGui = Instance.new("ScreenGui")
 ScreenGui.Name = "StartScreen"
 ScreenGui.IgnoreGuiInset = true
 ScreenGui.ResetOnSpawn = false
+ScreenGui.DisplayOrder = 100
 ScreenGui.Parent = playerGui
+
+-- Hide other HUDs
+local otherGuis = {}
+for _, v in ipairs(playerGui:GetChildren()) do
+    if v:IsA("ScreenGui") and v.Name ~= "StartScreen" then
+        otherGuis[v] = v.Enabled
+        v.Enabled = false
+    end
+end
 
 local Background = Instance.new("Frame")
 Background.Name = "Background"
@@ -128,14 +139,23 @@ local function transitionOut()
     fadeTween.Completed:Wait()
     ScreenGui:Destroy()
     
+    -- Restore other HUDs
+    for gui, wasEnabled in pairs(otherGuis) do
+        if gui and gui.Parent then
+            gui.Enabled = wasEnabled
+        end
+    end
+    
     -- Re-enable reset
     pcall(function() StarterGui:SetCore("ResetButtonCallback", true) end)
 end
 
 PrisonBtn.MouseButton1Click:Connect(function()
+    ReplicatedStorage.Events.TeamSelectEvent:FireServer("PRISON")
     transitionOut()
 end)
 
 ParadiseBtn.MouseButton1Click:Connect(function()
+    ReplicatedStorage.Events.TeamSelectEvent:FireServer("PARADISE")
     transitionOut()
 end)

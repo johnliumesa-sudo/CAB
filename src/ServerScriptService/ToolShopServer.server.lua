@@ -24,6 +24,10 @@ local BrainrotCollectedEvent = Events:FindFirstChild("BrainrotCollectedEvent") o
 BrainrotCollectedEvent.Name = "BrainrotCollectedEvent"
 BrainrotCollectedEvent.Parent = Events
 
+local BuyFoodEvent = Events:FindFirstChild("BuyFoodEvent") or Instance.new("RemoteEvent")
+BuyFoodEvent.Name = "BuyFoodEvent"
+BuyFoodEvent.Parent = Events
+
 local ToolStorage = ReplicatedStorage:FindFirstChild("ToolStorage")
 if not ToolStorage then
 	ToolStorage = Instance.new("Folder")
@@ -33,14 +37,15 @@ end
 
 local Config = require(ReplicatedStorage:WaitForChild("GameConfig", 10))
 if Config and Config.TOOLS then
-	for toolName, toolData in pairs(Config.TOOLS) do
+	for _, toolData in ipairs(Config.TOOLS) do
+		local toolName = toolData.name
 		if not ToolStorage:FindFirstChild(toolName) then
 			local t = Instance.new("Tool")
 			t.Name = toolName
 			t.RequiresHandle = true
-			t:SetAttribute("Price", toolData.price)
-			t:SetAttribute("Category", toolData.category)
-			t:SetAttribute("Tier", toolData.tier)
+			t:SetAttribute("Price", toolData.cost or 0)
+			t:SetAttribute("Category", toolData.category or "Net")
+			t:SetAttribute("Tier", toolData.tier or 1)
 			
 			local handle = Instance.new("Part")
 			handle.Name = "Handle"
@@ -48,9 +53,25 @@ if Config and Config.TOOLS then
 			handle.Color = Color3.new(math.random(), math.random(), math.random())
 			handle.Material = Enum.Material.Neon
 			handle.Parent = t
+
+			if toolData.meshId and toolData.meshId ~= "" then
+				local mesh = Instance.new("SpecialMesh")
+				mesh.MeshType = Enum.MeshType.FileMesh
+				mesh.MeshId = toolData.meshId
+				mesh.Scale = Vector3.new(2, 2, 2)
+				mesh.Parent = handle
+				handle.Transparency = 1 -- Hide part, show mesh
+			end
 			
 			t.Parent = ToolStorage
 		end
+	end
+	
+	-- Populate StarterPack with the first tool (Cardboard Box) so players spawn with it!
+	local starterTool = ToolStorage:FindFirstChild("Cardboard Box")
+	if starterTool then
+		local clone = starterTool:Clone()
+		clone.Parent = game:GetService("StarterPack")
 	end
 end
 
@@ -58,7 +79,7 @@ end
 local playerOwnedTools = {}
 
 Players.PlayerAdded:Connect(function(player)
-	playerOwnedTools[player] = {"Starter Net"} -- Everyone starts with this
+	playerOwnedTools[player] = {"Cardboard Box"} -- Everyone starts with this
 end)
 
 Players.PlayerRemoving:Connect(function(player)
@@ -208,4 +229,35 @@ StealEvent.OnServerEvent:Connect(function(attacker, targetPlayer)
 	end
 end)
 
-print("[SYSTEM] ToolShopServer Active! 20 tools, buy/equip/steal system.")
+BuyFoodEvent.OnServerEvent:Connect(function(player, foodName)
+	local foodData = nil
+	for _, f in ipairs(Config.FOOD) do
+		if f.name == foodName then foodData = f; break end
+	end
+	if not foodData then return end
+	
+	local ls = player:FindFirstChild("leaderstats")
+	if not ls or not ls:FindFirstChild("Brainrots") then return end
+	
+	if ls.Brainrots.Value >= foodData.price then
+		ls.Brainrots.Value -= foodData.price
+		
+		-- Apply buff
+		local currentMult = player:GetAttribute("PointMultiplier") or 1
+		player:SetAttribute("PointMultiplier", currentMult * foodData.multiplier)
+		
+		NotifyEvent:FireClient(player, "🍕 Consumed " .. foodName .. "! " .. foodData.desc)
+		
+		task.delay(foodData.duration, function()
+			if player and player.Parent then
+				local m = player:GetAttribute("PointMultiplier") or 1
+				player:SetAttribute("PointMultiplier", math.max(1, m / foodData.multiplier))
+				NotifyEvent:FireClient(player, "⏳ " .. foodName .. " effect expired.")
+			end
+		end)
+	else
+		NotifyEvent:FireClient(player, "❌ Not enough brainrots for " .. foodName .. "!")
+	end
+end)
+
+print("[SERVER] ToolShopServer Fully Loaded with 40 tools and food!")

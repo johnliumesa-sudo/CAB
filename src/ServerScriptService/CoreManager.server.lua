@@ -22,6 +22,8 @@ end
 local NotifyEvent = makeEvent("NotifyEvent")
 local ToggleLockdownEvent = makeEvent("ToggleLockdownEvent")
 local BrainrotCollectedEvent = makeEvent("BrainrotCollectedEvent")
+local TeamSelectEvent = makeEvent("TeamSelectEvent")
+local BuyFoodEvent = makeEvent("BuyFoodEvent")
 
 Players.PlayerAdded:Connect(function(player)
 	local ls = Instance.new("Folder")
@@ -53,6 +55,16 @@ Players.PlayerAdded:Connect(function(player)
 		ff.Parent = character
 		Debris:AddItem(ff, 5)
 	end)
+end)
+
+TeamSelectEvent.OnServerEvent:Connect(function(player, choice)
+	if choice == "PRISON" then
+		player.RiskMultiplier.Value = 2.0
+		NotifyEvent:FireClient(player, "PRISON MODE: 2x Points, but dangerous!")
+	elseif choice == "PARADISE" then
+		player.RiskMultiplier.Value = 1.0
+		NotifyEvent:FireClient(player, "PARADISE MODE: Safe and steady.")
+	end
 end)
 
 task.spawn(function()
