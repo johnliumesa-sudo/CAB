@@ -936,6 +936,8 @@ local untexturedAssets = {}
 for _, a in ipairs(brainrotAssets) do
 	if a.TextureID and a.TextureID ~= "" and a.TextureID ~= "rbxassetid://" then
 		table.insert(texturedAssets, a)
+	else
+		table.insert(untexturedAssets, a)
 	end
 end
 
@@ -944,14 +946,16 @@ local success, extraAssets = pcall(function()
 end)
 if success and extraAssets then
 	for _, asset in ipairs(extraAssets) do
+		table.insert(brainrotAssets, asset)
 		if asset.TextureID and asset.TextureID ~= "" and asset.TextureID ~= "rbxassetid://" then
 			table.insert(texturedAssets, asset)
-			table.insert(brainrotAssets, asset)
+		else
+			table.insert(untexturedAssets, asset)
 		end
 	end
 	print("[BrainrotSystem] Loaded extras. Textured: " .. #texturedAssets .. ", Untextured: " .. #untexturedAssets)
 else
-	warn("[BrainrotSystem] BrainrotIDs not found. Textured: " .. #texturedAssets)
+	warn("[BrainrotSystem] BrainrotIDs not found. Textured: " .. #texturedAssets .. ", Untextured: " .. #untexturedAssets)
 end
 
 local function pickAsset()
@@ -1142,13 +1146,12 @@ local function applyMovementAI(part, rarity, brainrotType)
 		
 		while part and part.Parent do
 			local partPos = part.Position
-			local distFromCenter = partPos.Magnitude
-			
-			-- Force stay in range
-			if distFromCenter > MAX_RADIUS then
-				wanderTarget = Vector3.new(0, partPos.Y, 0) -- Go back to center
-			end
+			local distFromCenter = Vector3.new(partPos.X, 0, partPos.Z).Magnitude
+			local jailbreakActive = workspace:GetAttribute("JailbreakActive") == true
+			local currentMaxRadius = jailbreakActive and 220 or MAX_RADIUS
+			local currentSpeed = jailbreakActive and (speed * 2.5) or speed
 
+			-- Flee or target logic
 			local closest, closestDist = nil, math.huge
 			for _, plr in ipairs(Players:GetPlayers()) do
 				local c = plr.Character
@@ -1160,26 +1163,41 @@ local function applyMovementAI(part, rarity, brainrotType)
 				end
 			end
 
-			if closest and closestDist <= 30 then
-				-- Flee state
+			if jailbreakActive and distFromCenter < 90 then
+				-- Escaping prison: run directly outwards!
+				local dir = distFromCenter > 2 and Vector3.new(partPos.X, 0, partPos.Z).Unit or Vector3.new(math.cos(math.random()*6), 0, math.sin(math.random()*6))
+				wanderTarget = dir * 180
+				ap.Position = wanderTarget
+				ao.CFrame = CFrame.lookAt(partPos, partPos + dir)
+			elseif closest and closestDist <= 35 then
+				-- Flee from player
 				local fleeDir = (partPos - closest.Position).Unit
-				local targetPos = partPos + fleeDir * speed * 2
-				-- Clamp target inside radius
-				if targetPos.Magnitude > MAX_RADIUS then
-					targetPos = targetPos.Unit * MAX_RADIUS
+				fleeDir = Vector3.new(fleeDir.X, 0, fleeDir.Z).Unit
+				local targetPos = partPos + fleeDir * currentSpeed * 2
+				if targetPos.Magnitude > currentMaxRadius then
+					targetPos = targetPos.Unit * currentMaxRadius
 				end
-				ap.Position = targetPos
-				ao.CFrame = CFrame.lookAt(partPos, targetPos)
-			elseif stateTimer > 5 or (partPos - wanderTarget).Magnitude < 5 then
+				wanderTarget = targetPos
+				ap.Position = wanderTarget
+				ao.CFrame = CFrame.lookAt(partPos, wanderTarget)
+			elseif stateTimer > 4 or (partPos - wanderTarget).Magnitude < 6 then
 				-- Wander state
-				local a = math.random() * math.pi * 2
-				local d = math.random(20, MAX_RADIUS)
-				wanderTarget = Vector3.new(math.cos(a) * d, partPos.Y, math.sin(a) * d)
+				if not jailbreakActive and distFromCenter > 76 and not part:FindFirstChild("RUNNER") then
+					-- If jailbreak is over and we are outside the prison, head back to prison!
+					wanderTarget = Vector3.new(math.random(-20, 20), partPos.Y, math.random(-20, 20))
+				else
+					local minWander = jailbreakActive and 90 or 5
+					local maxWander = jailbreakActive and 200 or 70
+					local a = math.random() * math.pi * 2
+					local d = math.random(minWander, maxWander)
+					wanderTarget = Vector3.new(math.cos(a) * d, partPos.Y, math.sin(a) * d)
+				end
 				stateTimer = 0
 			end
 
+			-- Clamp target y coordinate
+			wanderTarget = Vector3.new(wanderTarget.X, partPos.Y, wanderTarget.Z)
 			ap.Position = wanderTarget
-			ao.CFrame = CFrame.lookAt(partPos, wanderTarget)
 			
 			stateTimer = stateTimer + 0.5
 			task.wait(0.5)
@@ -1255,8 +1273,8 @@ local function spawnBrainrot(isEscaped)
 	rot:SetAttribute("AssetName", chosenData.Name)
 
 	local angle = math.random() * math.pi * 2
-	local dist = math.random(20, CATCH_ZONE_RADIUS)
-	local spawnY = brainrotType.name == "Flying" and math.random(15, 35) or 5
+	local dist = isEscaped and math.random(100, 180) or math.random(5, 65)
+	local spawnY = brainrotType.name == "Flying" and math.random(15, 30) or 4
 	rot.Position = Vector3.new(math.cos(angle) * dist, spawnY, math.sin(angle) * dist)
 	rot.Anchored = false
 	rot.CanCollide = true
@@ -1359,18 +1377,36 @@ local function spawnBrainrot(isEscaped)
 
 		-- SFX
 		local sfx = Workspace:FindFirstChild("SFX_Catch")
-		if sfx then
-			local c = sfx:Clone(); c.Parent = hit; c:Play(); Debris:AddItem(c, 2)
+		if not sfx then
+			sfx = Instance.new("Sound")
+			sfx.Name = "SFX_Catch"
+			sfx.SoundId = "rbxassetid://138090596" -- Cash register / Success chime
+			sfx.Volume = 0.5
 		end
+		local c = sfx:Clone(); c.Parent = hit; c:Play(); Debris:AddItem(c, 2)
 
-		-- Particles
+		-- Particles & Flash Light
 		local att = Instance.new("Attachment", hit)
 		local p = Instance.new("ParticleEmitter", att)
 		p.Color = ColorSequence.new(rarity.color)
 		p.Size = NumberSequence.new({NumberSequenceKeypoint.new(0, 1.5), NumberSequenceKeypoint.new(1, 0)})
-		p.Rate = 0; p.Speed = NumberRange.new(5, 12); p.SpreadAngle = Vector2.new(360, 360)
-		p.Lifetime = NumberRange.new(0.5, 1); p.LightEmission = 0.8
-		p:Emit(30); Debris:AddItem(att, 1.5)
+		p.Rate = 0; p.Speed = NumberRange.new(5, 14); p.SpreadAngle = Vector2.new(360, 360)
+		p.Lifetime = NumberRange.new(0.4, 0.8); p.LightEmission = 0.85
+		p:Emit(45)
+
+		local catchLight = Instance.new("PointLight", att)
+		catchLight.Color = rarity.color
+		catchLight.Brightness = 15
+		catchLight.Range = 25
+		task.spawn(function()
+			for b = 15, 0, -3 do
+				if catchLight and catchLight.Parent then
+					catchLight.Brightness = b
+				end
+				task.wait(0.08)
+			end
+		end)
+		Debris:AddItem(att, 1.5)
 
 		-- Score
 		local ls = player:FindFirstChild("leaderstats")

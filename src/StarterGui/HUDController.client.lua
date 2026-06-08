@@ -144,6 +144,19 @@ local Events = ReplicatedStorage:WaitForChild("Events")
 
 Events:WaitForChild("BrainrotCollectedEvent").OnClientEvent:Connect(function(msg)
 	showNotification(msg, Color3.fromRGB(255, 200, 50))
+	
+	-- Score UI Pulse Animation
+	local origSize = ScoreLabel.Size
+	TweenService:Create(ScoreLabel, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		TextColor3 = Color3.fromRGB(255, 255, 255),
+		Size = UDim2.new(1.08, -16, 0.44, 0)
+	}):Play()
+	task.delay(0.12, function()
+		TweenService:Create(ScoreLabel, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			TextColor3 = Color3.fromRGB(255, 200, 50),
+			Size = origSize
+		}):Play()
+	end)
 end)
 
 Events:WaitForChild("NotifyEvent").OnClientEvent:Connect(function(msg)

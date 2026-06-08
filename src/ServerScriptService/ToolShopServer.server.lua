@@ -206,6 +206,25 @@ StealEvent.OnServerEvent:Connect(function(attacker, targetPlayer)
 	-- Knockback target
 	tRoot.AssemblyLinearVelocity = (tRoot.Position - aRoot.Position).Unit * 60 + Vector3.new(0, 40, 0)
 	
+	-- Play slap sound
+	local slapSound = Instance.new("Sound")
+	slapSound.SoundId = "rbxassetid://9125829631" -- Punch/Fling impact
+	slapSound.Volume = 0.8
+	local cloneSFX = slapSound:Clone()
+	cloneSFX.Parent = tRoot
+	cloneSFX:Play()
+	game:GetService("Debris"):AddItem(cloneSFX, 2)
+
+	-- Play slap particle burst
+	local slapAtt = Instance.new("Attachment", tRoot)
+	local p = Instance.new("ParticleEmitter", slapAtt)
+	p.Color = ColorSequence.new(Color3.fromRGB(255, 100, 0))
+	p.Size = NumberSequence.new({NumberSequenceKeypoint.new(0, 1.2), NumberSequenceKeypoint.new(1, 0)})
+	p.Rate = 0; p.Speed = NumberRange.new(8, 16); p.SpreadAngle = Vector2.new(360, 360)
+	p.Lifetime = NumberRange.new(0.3, 0.6); p.LightEmission = 0.8
+	p:Emit(25)
+	game:GetService("Debris"):AddItem(slapAtt, 1.0)
+
 	-- STOLEN! Tag
 	local tag = Instance.new("BillboardGui", tRoot)
 	tag.Size = UDim2.new(0, 150, 0, 50)
@@ -248,7 +267,30 @@ BuyFoodEvent.OnServerEvent:Connect(function(player, foodName)
 		
 		NotifyEvent:FireClient(player, "🍕 Consumed " .. foodName .. "! " .. foodData.desc)
 		
-		task.delay(foodData.duration, function()
+		local duration = foodData.duration or 30
+		
+		-- Create visual particle aura around character HumanoidRootPart
+		local char = player.Character
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		if hrp then
+			local att = Instance.new("Attachment", hrp)
+			att.Name = "FoodBuffAuraAttachment"
+			
+			local emitter = Instance.new("ParticleEmitter", att)
+			emitter.Name = "BuffAura"
+			emitter.Color = ColorSequence.new(foodData.color or Color3.fromRGB(255, 215, 0))
+			emitter.Size = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.4), NumberSequenceKeypoint.new(1, 0)})
+			emitter.Rate = 30
+			emitter.Speed = NumberRange.new(2, 4)
+			emitter.SpreadAngle = Vector2.new(45, 45)
+			emitter.Lifetime = NumberRange.new(0.6, 1.2)
+			emitter.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1)})
+			emitter.LightEmission = 0.7
+			
+			game:GetService("Debris"):AddItem(att, duration)
+		end
+
+		task.delay(duration, function()
 			if player and player.Parent then
 				local m = player:GetAttribute("PointMultiplier") or 1
 				player:SetAttribute("PointMultiplier", math.max(1, m / foodData.multiplier))

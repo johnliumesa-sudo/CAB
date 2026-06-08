@@ -83,4 +83,98 @@ task.spawn(function()
 	end
 end)
 
--- Jailbreak loop removed
+-- Jailbreak Event Loop
+local TweenService = game:GetService("TweenService")
+
+task.spawn(function()
+	while true do
+		task.wait(math.random(40, 60)) -- Jailbreak event every 40-60 seconds
+
+		local MapFolder = workspace:FindFirstChild("CatchABrainrot_ProceduralMap")
+		local octagon = MapFolder and MapFolder:FindFirstChild("OctagonPrison")
+		if not octagon then continue end
+
+		-- 1. Broadcast global escape popup alert to HUD
+		for _, player in ipairs(Players:GetPlayers()) do
+			NotifyEvent:FireClient(player, "🚨 JAILBREAK! The brainrots have ESCAPED from the octagon prison! 🚨")
+		end
+
+		-- 2. Play Alarm Siren Sound
+		local alarmSFX = Instance.new("Sound", workspace)
+		alarmSFX.Name = "JailbreakAlarm"
+		alarmSFX.SoundId = "rbxassetid://9114227181" -- Cinematic Alert/Siren
+		alarmSFX.Looped = true
+		alarmSFX.Volume = 0.6
+		alarmSFX:Play()
+
+		-- 3. Flash Alarm Lights
+		local flashing = true
+		task.spawn(function()
+			while flashing do
+				for _, child in ipairs(octagon:GetChildren()) do
+					if child.Name:match("AlarmLight") then
+						local light = child:FindFirstChildOfClass("PointLight")
+						if child.Color == Color3.fromRGB(150, 0, 0) then
+							child.Color = Color3.fromRGB(255, 30, 30)
+							if light then light.Brightness = 12 end
+						else
+							child.Color = Color3.fromRGB(150, 0, 0)
+							if light then light.Brightness = 0 end
+						end
+					end
+				end
+				task.wait(0.35)
+			end
+			-- Reset lights
+			for _, child in ipairs(octagon:GetChildren()) do
+				if child.Name:match("AlarmLight") then
+					child.Color = Color3.fromRGB(150, 0, 0)
+					local light = child:FindFirstChildOfClass("PointLight")
+					if light then light.Brightness = 0 end
+				end
+			end
+		end)
+
+		-- 4. Open Prison Doors
+		local doors = octagon:FindFirstChild("Doors")
+		if doors then
+			for _, door in ipairs(doors:GetChildren()) do
+				door.CanCollide = false
+				TweenService:Create(door, TweenInfo.new(0.6, Enum.EasingStyle.Sine), {
+					Transparency = 0.92,
+					Color = Color3.fromRGB(0, 255, 120)
+				}):Play()
+			end
+		end
+
+		-- 5. Signal Brainrot AI to scatter
+		workspace:SetAttribute("JailbreakActive", true)
+
+		-- Duration of jailbreak
+		task.wait(15)
+
+		-- 6. Stop flashing and clean up sound
+		flashing = false
+		alarmSFX:Stop()
+		alarmSFX:Destroy()
+
+		-- 7. Close Prison Doors
+		if doors then
+			for _, door in ipairs(doors:GetChildren()) do
+				door.CanCollide = true
+				TweenService:Create(door, TweenInfo.new(0.6, Enum.EasingStyle.Sine), {
+					Transparency = 0.5,
+					Color = Color3.fromRGB(255, 50, 50)
+				}):Play()
+			end
+		end
+
+		-- 8. Turn off scatter AI signal
+		workspace:SetAttribute("JailbreakActive", false)
+
+		-- 9. Notify players
+		for _, player in ipairs(Players:GetPlayers()) do
+			NotifyEvent:FireClient(player, "🔒 Jailbreak over. Prison doors are locked!")
+		end
+	end
+end)

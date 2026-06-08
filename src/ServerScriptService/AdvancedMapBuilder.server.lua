@@ -119,6 +119,24 @@ local function addTrampoline(name, pos, targetPos, color, parent)
 			sfx.Name = "SFX_Fling"; sfx.SoundId = "rbxassetid://9125829631"; sfx.Volume = 0.5
 			local cloneSFX = sfx:Clone(); cloneSFX.Parent = hrp; cloneSFX:Play()
 			Debris:AddItem(cloneSFX, 2)
+
+			-- Create dynamic neon trail
+			local att0 = Instance.new("Attachment", hrp)
+			att0.Position = Vector3.new(0, -2, 0)
+			local att1 = Instance.new("Attachment", hrp)
+			att1.Position = Vector3.new(0, 2, 0)
+			
+			local trail = Instance.new("Trail", hrp)
+			trail.Attachment0 = att0
+			trail.Attachment1 = att1
+			trail.Color = ColorSequence.new(color)
+			trail.FaceCamera = true
+			trail.Lifetime = 0.5
+			trail.WidthScale = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0)})
+			
+			Debris:AddItem(trail, 1.8)
+			Debris:AddItem(att0, 1.8)
+			Debris:AddItem(att1, 1.8)
 		end
 	end)
 end
@@ -126,14 +144,205 @@ end
 -- Center Arena (Bigger 450x2x450 platform for the Catch Zone)
 createPart("ArenaBase", Vector3.new(450, 2, 450), Vector3.new(0, -1, 0), Color3.fromRGB(20, 20, 25), MapFolder, Enum.Material.Concrete)
 
--- Glowing Neon Circular Border around Catch Zone (radius 180)
-local borderModel = Instance.new("Model", MapFolder)
-borderModel.Name = "ArenaBorder"
-for i = 1, 36 do
-	local angle = (math.pi * 2 / 36) * i
-	local pos = Vector3.new(math.cos(angle) * 180, 2, math.sin(angle) * 180)
-	local pillar = createPart("BorderPillar", Vector3.new(4, 6, 4), pos, Color3.fromRGB(100, 100, 255), borderModel, Enum.Material.Neon)
-	pillar.Transparency = 0.5
+-- Decorate Base function
+local function decorateBase(baseModel, isPrison, baseColor)
+	local floor = baseModel:FindFirstChild("Floor")
+	local bridge = baseModel:FindFirstChild("Bridge")
+	local leftR = baseModel:FindFirstChild("RailingLeft")
+	local rightR = baseModel:FindFirstChild("RailingRight")
+	local forceField = baseModel:FindFirstChild("ForceField")
+
+	if isPrison then
+		-- PRISON THEME: High security metal
+		if floor then
+			floor.Color = Color3.fromRGB(45, 45, 50)
+			floor.Material = Enum.Material.CorrodedMetal
+		end
+		if bridge then
+			bridge.Color = Color3.fromRGB(25, 25, 25)
+			bridge.Material = Enum.Material.DiamondPlate
+		end
+		if leftR then
+			leftR.Color = Color3.fromRGB(255, 0, 0)
+			leftR.Material = Enum.Material.Neon
+		end
+		if rightR then
+			rightR.Color = Color3.fromRGB(255, 0, 0)
+			rightR.Material = Enum.Material.Neon
+		end
+		if forceField then
+			forceField.Color = Color3.fromRGB(255, 30, 30)
+		end
+
+		-- Add Prison Iron Bars around the display slots
+		local slots = baseModel:FindFirstChild("DisplaySlots")
+		if slots then
+			for _, slot in ipairs(slots:GetChildren()) do
+				local cage = Instance.new("Model", slot)
+				cage.Name = "Cage"
+				local size = slot.Size
+				local pos = slot.Position
+				local offsets = {
+					Vector3.new(-size.X/2 + 0.3, size.Y/2, -size.Z/2 + 0.3),
+					Vector3.new(size.X/2 - 0.3, size.Y/2, -size.Z/2 + 0.3),
+					Vector3.new(-size.X/2 + 0.3, size.Y/2, size.Z/2 - 0.3),
+					Vector3.new(size.X/2 - 0.3, size.Y/2, size.Z/2 - 0.3)
+				}
+				for _, offset in ipairs(offsets) do
+					local bar = Instance.new("Part", cage)
+					bar.Name = "Bar"
+					bar.Size = Vector3.new(0.2, 5.5, 0.2)
+					bar.Position = pos + offset + Vector3.new(0, 2.75, 0)
+					bar.Anchored = true
+					bar.Color = Color3.fromRGB(70, 70, 75)
+					bar.Material = Enum.Material.Metal
+				end
+			end
+		end
+
+		-- Add searchlight tower
+		local searchlight = Instance.new("Part", baseModel)
+		searchlight.Name = "SearchlightTower"
+		searchlight.Size = Vector3.new(4, 15, 4)
+		searchlight.Position = (baseModel.Floor.CFrame * CFrame.new(0, 7.5, 40)).Position
+		searchlight.Anchored = true
+		searchlight.Color = Color3.fromRGB(35, 35, 40)
+		searchlight.Material = Enum.Material.Concrete
+
+		local lamp = Instance.new("Part", baseModel)
+		lamp.Name = "SearchlightLamp"
+		lamp.Size = Vector3.new(3, 3, 3)
+		lamp.Position = searchlight.Position + Vector3.new(0, 8, 0)
+		lamp.Anchored = true
+		lamp.Color = Color3.fromRGB(255, 50, 50)
+		lamp.Material = Enum.Material.Neon
+
+		local spot = Instance.new("SpotLight", lamp)
+		spot.Color = Color3.fromRGB(255, 30, 30)
+		spot.Range = 85
+		spot.Angle = 40
+		spot.Brightness = 10
+		spot.Face = Enum.NormalId.Front
+
+		-- Spin the searchlight
+		task.spawn(function()
+			local theta = math.random() * math.pi
+			while lamp and lamp.Parent do
+				lamp.CFrame = CFrame.new(lamp.Position) * CFrame.Angles(0.3, theta, 0)
+				theta = theta + 0.02
+				task.wait()
+			end
+		end)
+	else
+		-- PARADISE THEME: Dreamy tropical neon vibes
+		if floor then
+			floor.Color = Color3.fromRGB(0, 200, 150)
+			floor.Material = Enum.Material.Grass
+		end
+		if bridge then
+			bridge.Color = Color3.fromRGB(100, 230, 255)
+			bridge.Material = Enum.Material.Glass
+			bridge.Transparency = 0.2
+		end
+		if leftR then
+			leftR.Color = Color3.fromRGB(0, 255, 255)
+			leftR.Material = Enum.Material.Neon
+		end
+		if rightR then
+			rightR.Color = Color3.fromRGB(255, 200, 50)
+			rightR.Material = Enum.Material.Neon
+		end
+		if forceField then
+			forceField.Color = Color3.fromRGB(0, 255, 255)
+		end
+
+		-- Bubble sparkles floating in paradise
+		for x = -30, 30, 15 do
+			local attPart = Instance.new("Part", baseModel)
+			attPart.Size = Vector3.new(1,1,1)
+			attPart.Position = (baseModel.Floor.CFrame * CFrame.new(x, 1, 0)).Position
+			attPart.Transparency = 1; attPart.Anchored = true; attPart.CanCollide = false
+			
+			local sparkles = Instance.new("Sparkles", attPart)
+			sparkles.SparkleColor = Color3.fromRGB(100, 255, 200)
+		end
+
+		-- Paradise columns
+		local columnPositions = {
+			Vector3.new(-45, 6, -45),
+			Vector3.new(45, 6, -45),
+			Vector3.new(-45, 6, 45),
+			Vector3.new(45, 6, 45)
+		}
+		for _, offset in ipairs(columnPositions) do
+			local cPos = (baseModel.Floor.CFrame * CFrame.new(offset)).Position
+			local col = Instance.new("Part", baseModel)
+			col.Name = "ParadiseColumn"
+			col.Size = Vector3.new(3, 12, 3)
+			col.Position = cPos
+			col.Anchored = true
+			col.Color = Color3.fromRGB(240, 240, 245)
+			col.Material = Enum.Material.Marble
+
+			local glowRing = Instance.new("Part", baseModel)
+			glowRing.Size = Vector3.new(4, 1, 4)
+			glowRing.Position = cPos + Vector3.new(0, 6, 0)
+			glowRing.Anchored = true
+			glowRing.Color = Color3.fromRGB(0, 255, 255)
+			glowRing.Material = Enum.Material.Neon
+		end
+	end
+end
+
+-- Center Octagon Prison Construction
+local OctagonPrison = Instance.new("Model", MapFolder)
+OctagonPrison.Name = "OctagonPrison"
+local DoorsFolder = Instance.new("Folder", OctagonPrison)
+DoorsFolder.Name = "Doors"
+
+local R = 80
+local wallHeight = 22
+local wallThickness = 3
+
+local vertices = {}
+for j = 1, 8 do
+	local angle = (math.pi * 2 / 8) * j
+	table.insert(vertices, Vector3.new(math.cos(angle) * R, wallHeight / 2 - 1, math.sin(angle) * R))
+end
+
+for j = 1, 8 do
+	local p1 = vertices[j]
+	local p2 = vertices[j == 8 and 1 or j + 1]
+	local midpoint = (p1 + p2) / 2
+	local diff = p2 - p1
+	local wallLength = diff.Magnitude
+	local wallCFrame = CFrame.lookAt(midpoint, midpoint + diff:Cross(Vector3.new(0, 1, 0)))
+
+	local postLength = wallLength * 0.35
+	local doorLength = wallLength * 0.30
+
+	-- Left wall post
+	local leftPart = createPart("WallLeft_" .. j, Vector3.new(wallThickness, wallHeight, postLength), (wallCFrame * CFrame.new(0, 0, -wallLength / 2 + postLength / 2)).Position, Color3.fromRGB(45, 50, 55), OctagonPrison, Enum.Material.Metal)
+	-- Right wall post
+	local rightPart = createPart("WallRight_" .. j, Vector3.new(wallThickness, wallHeight, postLength), (wallCFrame * CFrame.new(0, 0, wallLength / 2 - postLength / 2)).Position, Color3.fromRGB(45, 50, 55), OctagonPrison, Enum.Material.Metal)
+	-- Top Header beam
+	local headerBeam = createPart("WallHeader_" .. j, Vector3.new(wallThickness + 1, 4, wallLength), (wallCFrame * CFrame.new(0, wallHeight / 2 - 2, 0)).Position, Color3.fromRGB(30, 30, 35), OctagonPrison, Enum.Material.Concrete)
+
+	-- Alert Light
+	local alarmLight = createPart("AlarmLight_" .. j, Vector3.new(2, 2, 2), (wallCFrame * CFrame.new(0, wallHeight / 2, 0)).Position, Color3.fromRGB(150, 0, 0), OctagonPrison, Enum.Material.Neon)
+	alarmLight.Shape = Enum.PartType.Ball
+	local pLight = Instance.new("PointLight", alarmLight)
+	pLight.Color = Color3.fromRGB(255, 0, 0)
+	pLight.Range = 20
+	pLight.Brightness = 0
+	pLight.Enabled = true
+
+	-- Octagon Door
+	local door = createPart("Door", Vector3.new(wallThickness - 0.2, wallHeight - 4, doorLength + 0.2), (wallCFrame * CFrame.new(0, -2, 0)).Position, Color3.fromRGB(255, 50, 50), DoorsFolder, Enum.Material.Neon)
+	door.Transparency = 0.5
+	door.CanCollide = true
+	door:SetAttribute("OriginalCFrame", door.CFrame)
+	door:SetAttribute("OriginalSize", door.Size)
 end
 
 -- Bases
@@ -194,6 +403,10 @@ for i = 1, BASE_COUNT do
 			
 			-- Update base name to base owned by player for reference
 			BGroup.Name = "PlayerBase_" .. p.UserId
+
+			-- Decorate base dynamically based on Prison or Paradise choice
+			local isPrison = (p:FindFirstChild("RiskMultiplier") and p.RiskMultiplier.Value >= 2.0) or false
+			decorateBase(BGroup, isPrison, cColor)
 		end
 	end)
 

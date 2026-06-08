@@ -186,11 +186,11 @@ local function populateShop(tab)
 		info.Size = UDim2.new(1, -10, 0, 80); info.Position = UDim2.new(0, 5, 0, 50)
 		info.BackgroundTransparency = 1; info.TextColor3 = Color3.fromRGB(180, 180, 180)
 		info.Font = Enum.Font.Gotham; info.TextScaled = true
-		info.Text = tab == "TOOLS" and ("Tier: "..item.tier.."\nRange: "..item.range.."\nCD: "..item.cooldown) or item.desc
+		info.Text = tab == "TOOLS" and ("Tier: " .. item.tier .. "\nCategory: " .. (item.category or "Net") .. "\nPower: " .. item.power .. "x") or item.desc
 		
 		local buy = Instance.new("TextButton", card)
 		buy.Size = UDim2.new(0.9, 0, 0, 40); buy.Position = UDim2.new(0.05, 0, 1, -50)
-		buy.BackgroundColor3 = THEME.GREEN; buy.Text = "🧠 " .. item.price
+		buy.BackgroundColor3 = THEME.GREEN; buy.Text = "🧠 " .. (item.cost or item.price or 0)
 		buy.TextColor3 = Color3.new(1,1,1); buy.Font = Enum.Font.GothamBlack; buy.TextScaled = true
 		Instance.new("UICorner", buy)
 		buy:SetAttribute("OrigColor", THEME.GREEN); createButtonFeedback(buy)
